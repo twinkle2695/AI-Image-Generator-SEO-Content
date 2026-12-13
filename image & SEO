@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatalogForge — AI Amazon Listing & Studio Asset Synthesis</title>
+  <style>
+    :root { --primary: #2563eb; --primary-hover: #1d4ed8; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { background: var(--card); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; }
+    .header-inner { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+    .brand h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+    .brand p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+    .mode-toggle { display: flex; background: #f1f5f9; padding: 0.25rem; border-radius: 8px; border: 1px solid var(--border); }
+    .mode-btn { border: none; background: transparent; padding: 0.4rem 0.8rem; font-size: 0.8rem; font-weight: 600; border-radius: 6px; cursor: pointer; color: var(--muted); }
+    .mode-btn.active { background: white; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .mode-btn.replay-active { background: white; color: #059669; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1.5rem; }
+    .impact-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-size: 0.85rem; }
+    .impact-bar strong { display: block; color: #1d4ed8; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.2rem; }
+    .layout { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+    @media (min-width: 860px) { .layout { grid-template-columns: 5fr 7fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 1.25rem; }
+    .presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+    .preset-btn { background: #f1f5f9; border: 1px solid var(--border); border-radius: 99px; padding: 0.3rem 0.75rem; font-size: 0.78rem; font-weight: 500; cursor: pointer; color: #334155; }
+    .preset-btn:hover { background: #e0f2fe; border-color: #7dd3fc; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 0.9rem; margin-bottom: 0.35rem; }
+    input, textarea, select { width: 100%; padding: 0.65rem 0.8rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; font-family: inherit; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+    .primary-btn { width: 100%; margin-top: 1.25rem; padding: 0.8rem; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    .primary-btn:hover { background: var(--primary-hover); }
+    .primary-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .telemetry { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .badge { display: inline-block; padding: 0.25rem 0.7rem; border-radius: 99px; font-size: 0.78rem; font-weight: 600; background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-top: 0.75rem; }
+    .img-card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #f8fafc; }
+    .img-header { display: flex; justify-content: space-between; align-items: center; padding: 0.45rem 0.75rem; background: white; border-bottom: 1px solid var(--border); font-size: 0.78rem; font-weight: 600; }
+    .img-header a { color: var(--primary); text-decoration: none; }
+    .img-card img { width: 100%; display: block; aspect-ratio: 1/1; object-fit: cover; }
+    .field-header { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; margin-bottom: 0.3rem; }
+    .field-header span { font-size: 0.82rem; font-weight: 600; }
+    .counter { font-weight: 500; color: #059669; }
+    .counter.over { color: #dc2626; }
+    .copy-btn { background: #0f172a; color: white; border: none; border-radius: 6px; padding: 0.3rem 0.7rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    .empty-state { text-align: center; padding: 4rem 1.5rem; color: var(--muted); border: 2px dashed var(--border); border-radius: 12px; background: white; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>CatalogForge</h1>
+        <p>AI Amazon Listing & Studio Asset Synthesis</p>
+      </div>
+      <div class="mode-toggle" title="Switch to Instant Replay during live interviews if Wi-Fi or upstream APIs stall">
+        <button id="btnLive" class="mode-btn active" onclick="setMode('live')">Live n8n API</button>
+        <button id="btnReplay" class="mode-btn" onclick="setMode('replay')">Instant Replay (Safe Mode)</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="impact-bar">
+      <div><strong>User Pain Solved</strong>Compresses $300+ agency photography & copywriting into ~10 seconds for SMB Amazon sellers.</div>
+      <div><strong>Amazon Guardrails</strong>Enforces pure white main studio backgrounds, 200-char title caps, and 250-byte search limits.</div>
+      <div><strong>Unit Economics</strong>Runs on parallel Llama-3.3 + FLUX.1-schnell inference at &lt;$0.01 per SKU generated.</div>
+    </div>
+
+    <div class="layout">
+      <!-- Input Panel -->
+      <div>
+        <div class="card">
+          <div style="font-size:0.75rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:0.4rem;">One-Click Sample SKUs</div>
+          <div class="presets">
+            <button class="preset-btn" onclick="applyPreset('20oz Insulated Stainless Steel Travel Mug', 'Matte black powder-coated finish, double-wall vacuum insulation, leak-proof flip lid, fits car cup holders')">Travel Mug</button>
+            <button class="preset-btn" onclick="applyPreset('Ergonomic Bamboo Laptop Stand', '100% natural bamboo, ventilated cooling slots, fits 11-17 inch laptops, minimalist desk organizer')">Laptop Stand</button>
+            <button class="preset-btn" onclick="applyPreset('300ml Wood Grain Aroma Diffuser', 'Whisper-quiet ultrasonic mist, 7 ambient LED colors, auto waterless shut-off, BPA-free modern decor')">Aroma Diffuser</button>
+          </div>
+
+          <label>Product Name / Core SKU</label>
+          <input id="productName" value="20oz Insulated Stainless Steel Travel Mug" />
+
+          <label>Visual & Material Specifications</label>
+          <textarea id="details" rows="4">Matte black powder-coated finish, double-wall vacuum insulation, leak-proof flip lid, fits car cup holders</textarea>
+
+          <label>Number of Studio Images</label>
+          <select id="imageCount">
+            <option value="1">1 Image — Main White-BG Studio Shot</option>
+            <option value="2" selected>2 Images — Studio + Lifestyle Context</option>
+            <option value="3">3 Images — Studio + Lifestyle + Detail Macro</option>
+          </select>
+
+          <button id="genBtn" class="primary-btn" onclick="generateListing()">Generate Listing & Studio Images</button>
+        </div>
+      </div>
+
+      <!-- Output Panel -->
+      <div>
+        <div id="emptyState" class="empty-state">
+          <h3 style="margin:0 0 0.5rem;color:#334155;">Ready to Synthesize SKU Assets</h3>
+          <p style="margin:0;font-size:0.9rem;">Click a preset or enter product specifications on the left to generate Amazon-compliant images and editable SEO copy.</p>
+        </div>
+
+        <div id="resultsPanel" style="display:none;">
+          <div class="card">
+            <div class="telemetry">
+              <span id="statusBadge" class="badge"></span>
+              <span id="latencyText" style="font-size:0.8rem;color:#64748b;font-weight:600;"></span>
+            </div>
+            <div id="imageGrid" class="grid"></div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700;font-size:0.95rem;margin-bottom:0.25rem;">SEO Listing Copy (Editable & Ready to Paste)</div>
+
+            <div class="field-header">
+              <span>Product Title <span id="titleCounter" class="counter"></span></span>
+              <button class="copy-btn" onclick="copyField('seoTitle', this)">Copy Title</button>
+            </div>
+            <textarea id="seoTitle" rows="2" oninput="updateCounters()"></textarea>
+
+            <div class="field-header">
+              <span>Feature Bullet Points</span>
+              <button class="copy-btn" onclick="copyField('seoBullets', this)">Copy Bullets</button>
+            </div>
+            <textarea id="seoBullets" rows="6"></textarea>
+
+            <div class="field-header">
+              <span>HTML Product Description</span>
+              <button class="copy-btn" onclick="copyField('seoDesc', this)">Copy Description</button>
+            </div>
+            <textarea id="seoDesc" rows="4"></textarea>
+
+            <div class="field-header">
+              <span>Backend Search Terms <span id="kwCounter" class="counter"></span></span>
+              <button class="copy-btn" onclick="copyField('seoKeywords', this)">Copy Keywords</button>
+            </div>
+            <input id="seoKeywords" oninput="updateCounters()" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const WEBHOOK_URL = 'https://info19200.n8n-wsk.com/webhook/8d24ebf9-f7f0-4af3-8ab6-ac2779af0f44';
+    let currentMode = 'live';
+
+    const REPLAY_PAYLOAD = {
+      success: true,
+      fallback_used: false,
+      latency_ms: 480,
+      seo: {
+        title: "20oz Insulated Stainless Steel Travel Mug - Double-Wall Vacuum Coffee Tumbler with Leak-Proof Flip Lid, Matte Black",
+        bullet_points: [
+          "ALL-DAY TEMPERATURE RETENTION: Double-wall vacuum insulation keeps coffee hot for 12 hours and iced drinks cold for 24 hours.",
+          "100% LEAK-PROOF FLIP LID: Precision silicone gasket prevents spills in backpacks, gym bags, or daily commutes.",
+          "CUP-HOLDER FRIENDLY DESIGN: Tapered base fits standard vehicle cup holders while holding a generous 20oz capacity.",
+          "SWEAT-FREE MATTE FINISH: Durable powder-coated exterior provides a secure, slip-free grip with zero condensation rings.",
+          "FOOD-GRADE 18/8 STAINLESS STEEL: BPA-free, rust-resistant interior preserves pure flavor without metallic aftertaste."
+        ],
+        description: "<p><b>Upgrade Your Daily Commute</b> with the 20oz Insulated Stainless Steel Travel Mug. Engineered for busy professionals, its double-wall vacuum chamber locks in temperature without burning your hands.</p>",
+        backend_keywords: "coffee tumbler, insulated mug, travel coffee cup, stainless steel tumbler, leak proof mug, commuter cup"
+      },
+      images: [
+        {
+          label: "Main Studio (White BG)",
+          data_uri: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><rect width='600' height='600' fill='#ffffff'/><rect x='210' y='120' width='180' height='360' rx='28' fill='#1e293b'/><rect x='200' y='105' width='200' height='32' rx='10' fill='#0f172a'/><text x='300' y='535' font-family='sans-serif' font-size='15' fill='#64748b' text-anchor='middle'>Amazon Main Image (RGB 255,255,255 Compliant)</text></svg>`)
+        },
+        {
+          label: "Lifestyle Setting",
+          data_uri: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><rect width='600' height='600' fill='#f1f5f9'/><circle cx='300' cy='270' r='140' fill='#e2e8f0'/><rect x='235' y='150' width='130' height='260' rx='22' fill='#0f172a'/><text x='300' y='535' font-family='sans-serif' font-size='15' fill='#475569' text-anchor='middle'>In-Context Lifestyle Render</text></svg>`)
+        }
+      ]
+    };
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('btnLive').className = mode === 'live' ? 'mode-btn active' : 'mode-btn';
+      document.getElementById('btnReplay').className = mode === 'replay' ? 'mode-btn replay-active' : 'mode-btn';
+    }
+
+    function applyPreset(name, details) {
+      document.getElementById('productName').value = name;
+      document.getElementById('details').value = details;
+    }
+
+    async function generateListing() {
+      const btn = document.getElementById('genBtn');
+      btn.disabled = true;
+      btn.innerText = currentMode === 'replay' ? 'Loading Instant Replay...' : 'Synthesizing Assets (~8–12s)...';
+
+      try {
+        let data;
+        if (currentMode === 'replay') {
+          await new Promise(r => setTimeout(r, 450));
+          data = REPLAY_PAYLOAD;
+        } else {
+          const res = await fetch(WEBHOOK_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              product_name: document.getElementById('productName').value,
+              details: document.getElementById('details').value,
+              image_count: Number(document.getElementById('imageCount').value)
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        }
+
+        renderResults(data);
+      } catch (err) {
+        alert('Live API error: ' + err.message + '\nTip: Switch to "Instant Replay" in the top-right corner if upstream APIs are busy.');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Generate Listing & Studio Images';
+      }
+    }
+
+    function renderResults(data) {
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('resultsPanel').style.display = 'block';
+
+      const badge = document.getElementById('statusBadge');
+      badge.innerText = data.fallback_used ? 'Fallback Guardrail Active' : 'Amazon Compliant';
+      badge.className = data.fallback_used ? 'badge warn' : 'badge';
+      document.getElementById('latencyText').innerText = data.latency_ms ? `Generated in ${(data.latency_ms / 1000).toFixed(1)}s` : '';
+
+      const grid = document.getElementById('imageGrid');
+      grid.innerHTML = '';
+      (data.images || []).forEach((img, idx) => {
+        grid.innerHTML += `
+          <div class="img-card">
+            <div class="img-header">
+              <span>${img.label}</span>
+              <a href="${img.data_uri}" download="amazon-asset-${idx + 1}.jpg">Download</a>
+            </div>
+            <img src="${img.data_uri}" alt="${img.label}" />
+          </div>`;
+      });
+
+      document.getElementById('seoTitle').value = data.seo.title || '';
+      document.getElementById('seoBullets').value = (data.seo.bullet_points || []).map(b => `• ${b}`).join('\n');
+      document.getElementById('seoDesc').value = data.seo.description || '';
+      document.getElementById('seoKeywords').value = data.seo.backend_keywords || '';
+      updateCounters();
+    }
+
+    function updateCounters() {
+      const titleLen = document.getElementById('seoTitle').value.length;
+      const tEl = document.getElementById('titleCounter');
+      tEl.innerText = `(${titleLen}/200 chars)`;
+      tEl.className = titleLen > 200 ? 'counter over' : 'counter';
+
+      const kwBytes = new TextEncoder().encode(document.getElementById('seoKeywords').value).length;
+      const kEl = document.getElementById('kwCounter');
+      kEl.innerText = `(${kwBytes}/250 bytes)`;
+      kEl.className = kwBytes > 250 ? 'counter over' : 'counter';
+    }
+
+    function copyField(id, btn) {
+      navigator.clipboard.writeText(document.getElementById(id).value);
+      const orig = btn.innerText;
+      btn.innerText = 'Copied!';
+      setTimeout(() => (btn.innerText = orig), 1500);
+    }
+  </script>
+</body>
+</html>
